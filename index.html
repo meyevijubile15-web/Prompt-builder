@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de Prompts — Affiches IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #1a1a1a;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0ede8;
+    --text2: #888;
+    --text3: #555;
+    --accent: #FF6B35;
+    --accent2: #FFD700;
+    --accent-dim: rgba(255,107,53,0.12);
+    --green: #22c55e;
+    --radius: 10px;
+    --radius2: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+  .page { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .left { padding: 2.5rem; border-right: 1px solid var(--border); overflow-y: auto; }
+  .right { padding: 2.5rem; background: var(--bg2); position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 2.5rem; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .brand-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); }
+  .page-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; line-height: 1.2; margin-bottom: 6px; }
+  .page-title span { color: var(--accent); }
+  .page-sub { font-size: 13px; color: var(--text2); margin-bottom: 2rem; }
+  .ctx-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+  .ctx-select-wrap { position: relative; margin-bottom: 1.75rem; }
+  .ctx-select-wrap::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text2); pointer-events: none; font-size: 12px; }
+  select { width: 100%; padding: 11px 40px 11px 14px; background: var(--bg3); color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius); font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500; appearance: none; cursor: pointer; outline: none; transition: border-color 0.2s; }
+  select:focus { border-color: var(--accent); }
+  select option, select optgroup { background: #1a1a1a; color: var(--text); }
+  .section { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius2); padding: 1.25rem; margin-bottom: 1rem; }
+  .section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
+  .section-icon { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); }
+  .field { margin-bottom: 11px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+  input[type=text] { width: 100%; padding: 9px 12px; background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]::placeholder { color: var(--text3); font-style: italic; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .color-field { display: flex; align-items: center; gap: 8px; }
+  .color-preview { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border2); flex-shrink: 0; transition: background 0.2s; }
+  .color-field input { flex: 1; }
+  .btn-row { display: flex; gap: 10px; margin-top: 1.5rem; }
+  .btn { padding: 12px 24px; border-radius: var(--radius); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; border: none; transition: all 0.2s; flex: 1; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #ff7d4e; transform: translateY(-1px); }
+  .btn-secondary { background: transparent; color: var(--text2); border: 1px solid var(--border2); flex: 0 0 auto; padding: 12px 18px; }
+  .btn-secondary:hover { background: var(--bg3); color: var(--text); }
+  .right-header { margin-bottom: 1.5rem; }
+  .right-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .right-sub { font-size: 12px; color: var(--text3); }
+  .output-wrap { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+  .output-box { flex: 1; background: var(--bg); border: 1px solid var(--border2); border-radius: var(--radius2); padding: 1.25rem; font-family: 'Inter', monospace; font-size: 12.5px; line-height: 1.8; color: var(--text); white-space: pre-wrap; overflow-y: auto; min-height: 300px; max-height: calc(100vh - 300px); }
+  .output-placeholder { color: var(--text3); font-style: italic; font-size: 13px; }
+  .copy-btn { width: 100%; padding: 13px; border-radius: var(--radius); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); transition: all 0.2s; }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.success { background: rgba(34,197,94,0.12); border-color: var(--green); color: var(--green); }
+  .stats { display: flex; gap: 1rem; margin-bottom: 1rem; }
+  .stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; flex: 1; }
+  .stat-n { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
+  .stat-l { font-size: 11px; color: var(--text3); }
+  .tag { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; background: var(--accent-dim); color: var(--accent); margin-left: 8px; vertical-align: middle; }
+  .tip { font-size: 11px; color: var(--text3); margin-top: 8px; display: flex; align-items: flex-start; gap: 6px; }
+  .tip::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } .right { position: static; height: auto; border-top: 1px solid var(--border); } .left { border-right: none; } .output-box { max-height: 400px; } }
+  @media (max-width: 480px) { .left, .right { padding: 1.25rem; } .page-title { font-size: 20px; } .grid2 { grid-template-columns: 1fr; } .stats { flex-direction: column; } }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="left">
+    <div class="brand"><div class="brand-dot"></div><span class="brand-name">Prompt Builder — Affiches IA</span></div>
+    <h1 class="page-title">Génère ton<br><span>prompt visuel</span></h1>
+    <p class="page-sub">29 contextes · PME, vendeurs, événements · Copie en 1 clic · Hors ligne</p>
+
+    <div class="ctx-label">Contexte de l'affiche</div>
+    <div class="ctx-select-wrap">
+      <select id="ctx" onchange="buildForm()">
+        <optgroup label="── PME &amp; VENDEURS EN LIGNE ────────────">
+          <option value="nouveau_stock">📦  Nouveau produit en stock</option>
+          <option value="vente_flash">⚡  Vente flash / Offre limitée</option>
+          <option value="destockage">🧹  Déstockage / Liquidation</option>
+          <option value="ouverture">🔑  Ouverture de boutique / Local</option>
+          <option value="livraison">🚚  Annonce livraison / Service rapide</option>
+          <option value="temoignage">⭐  Témoignage client / Avis</option>
+          <option value="beaute">💄  Cosmétiques / Beauté / Soins</option>
+          <option value="mode">👗  Mode / Vêtements / Prêt-à-porter</option>
+          <option value="traiteur">🍱  Alimentation / Traiteur / Cuisine maison</option>
+          <option value="service_dom">✂️  Service à domicile (Coiffure, Couture…)</option>
+          <option value="electronique">📱  Électronique / Accessoires / High-tech</option>
+          <option value="artisanat">🪡  Artisanat / Fait main / Créations locales</option>
+        </optgroup>
+        <optgroup label="── ÉVÉNEMENTS &amp; BUSINESS ────────────">
+          <option value="conference">🎤  Conférence Business / Summit</option>
+          <option value="masterclass">📚  Formation / Masterclass</option>
+          <option value="produit">🚀  Lancement de Produit</option>
+          <option value="promo">🏷️  Promotion Commerciale / Offre spéciale</option>
+          <option value="webinaire">🌐  Webinaire / Conférence en ligne</option>
+          <option value="emploi">💼  Offre d'Emploi / Recrutement</option>
+          <option value="anniversaire">🎂  Anniversaire de Marque / Entreprise</option>
+          <option value="awards">🏆  Cérémonie de Remise de Prix / Awards</option>
+        </optgroup>
+        <optgroup label="── CULTURE &amp; SPORT ─────────────────">
+          <option value="festival">🎵  Événement Culturel (Concert / Festival)</option>
+          <option value="food">🍽️  Restauration / Food Event</option>
+          <option value="sport">⚽  Événement Sportif / Tournoi</option>
+          <option value="fitness">💪  Bien-être / Santé / Fitness</option>
+        </optgroup>
+        <optgroup label="── INSTITUTIONNEL &amp; PERSONNEL ─────────">
+          <option value="branding">⭐  Personal Branding (Coach / Freelance)</option>
+          <option value="ong">🌍  Communication Institutionnelle / ONG</option>
+          <option value="civique">🗳️  Campagne Civique / Sensibilisation</option>
+          <option value="diplome">🎓  Cérémonie de Remise de Diplômes</option>
+          <option value="immo">🏠  Immobilier / Promotion de Projet</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="section" id="event-section">
+      <div class="section-head"><div class="section-icon"></div><div class="section-title" id="fields-title">Informations</div></div>
+      <div id="dyn-fields"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><div class="section-icon" style="background:var(--accent2)"></div><div class="section-title">Identité visuelle</div></div>
+      <div class="grid2">
+        <div class="field"><label>Couleur de fond</label><div class="color-field"><div class="color-preview" id="prev-fond" style="background:#0a0a0a"></div><input type="text" id="c-fond" placeholder="#0a0a0a" value="#0a0a0a" oninput="updatePreview('fond')"></div></div>
+        <div class="field"><label>Texte principal</label><div class="color-field"><div class="color-preview" id="prev-texte" style="background:#f6f4f0"></div><input type="text" id="c-texte" placeholder="#f6f4f0" value="#f6f4f0" oninput="updatePreview('texte')"></div></div>
+        <div class="field"><label>Accent 1</label><div class="color-field"><div class="color-preview" id="prev-acc1" style="background:#FF6B35"></div><input type="text" id="c-acc1" placeholder="#FF6B35" value="#FF6B35" oninput="updatePreview('acc1')"></div></div>
+        <div class="field"><label>Accent 2</label><div class="color-field"><div class="color-preview" id="prev-acc2" style="background:#FFD700"></div><input type="text" id="c-acc2" placeholder="#FFD700" value="#FFD700" oninput="updatePreview('acc2')"></div></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Typographie</label><input type="text" id="typo" value="titres ultra-bold en majuscules, texte secondaire élégant, détails en light/thin" placeholder="ex: titres bold, texte secondaire élégant"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="generate()">Générer le prompt →</button>
+      <button class="btn btn-secondary" onclick="resetForm()" title="Réinitialiser">↺</button>
+    </div>
+    <p class="tip">Remplace toutes les valeurs par tes vraies informations avant de soumettre à l'IA.</p>
+  </div>
+
+  <div class="right">
+    <div class="right-header">
+      <div class="right-title">Prompt généré <span class="tag" id="ctx-tag">—</span></div>
+      <div class="right-sub">Colle directement dans ChatGPT, Claude, Midjourney ou Gemini</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-n" id="stat-chars">—</div><div class="stat-l">caractères</div></div>
+      <div class="stat"><div class="stat-n" id="stat-words">—</div><div class="stat-l">mots</div></div>
+      <div class="stat"><div class="stat-n" id="stat-fields">—</div><div class="stat-l">champs remplis</div></div>
+    </div>
+    <div class="output-wrap">
+      <div class="output-box" id="output-box"><span class="output-placeholder">← Remplis le formulaire et clique sur "Générer le prompt"</span></div>
+      <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">COPIER LE PROMPT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIELDS = {
+  nouveau_stock:{title:"Nouveau produit en stock",fields:[
+    {id:"boutique",label:"Nom de ta boutique / marque",ph:"ex: Boutique Aminata Store"},
+    {id:"produit",label:"Nom du produit",ph:"ex: Robe Wax Collection Été 2026"},
+    {id:"accroche",label:"Accroche principale",ph:"ex: Nouveauté ! Tu vas l'adorer."},
+    {id:"description",label:"Description courte (2-3 mots clés)",ph:"ex: 100% coton | Tailles S à 3XL | 3 coloris"},
+    {id:"prix",label:"Prix",ph:"ex: 8 500 FCFA"},
+    {id:"dispo",label:"Disponibilité",ph:"ex: En stock maintenant | Livraison partout au Bénin"},
+    {id:"commande",label:"Comment commander",ph:"ex: DM Instagram | WhatsApp: +229 XX XX XX XX"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @aminatastore.bj"},
+  ]},
+  vente_flash:{title:"Vente flash / Offre limitée",fields:[
+    {id:"boutique",label:"Nom de ta boutique / marque",ph:"ex: TechDeal Abidjan"},
+    {id:"produit",label:"Produit / service concerné",ph:"ex: Écouteurs Bluetooth Pro X2"},
+    {id:"offre",label:"L'offre en 1 phrase",ph:"ex: -40% pendant 24h seulement !"},
+    {id:"prix_avant",label:"Prix avant",ph:"ex: 25 000 FCFA"},
+    {id:"prix_apres",label:"Prix après",ph:"ex: 15 000 FCFA"},
+    {id:"deadline",label:"Durée / date limite",ph:"ex: Valable jusqu'à ce soir 23h59"},
+    {id:"stock",label:"Stock disponible",ph:"ex: Plus que 10 unités !"},
+    {id:"commande",label:"Comment commander",ph:"ex: Lien en bio | WhatsApp: +225 XX XX XX XX"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @techdealbj"},
+  ]},
+  destockage:{title:"Déstockage / Liquidation",fields:[
+    {id:"boutique",label:"Nom de ta boutique",ph:"ex: Mode & Plus Dakar"},
+    {id:"titre",label:"Titre de l'opération",ph:"ex: GRAND DÉSTOCKAGE — TOUT DOIT PARTIR !"},
+    {id:"remise",label:"Remise proposée",ph:"ex: Jusqu'à -70% sur tout le stock"},
+    {id:"categories",label:"Catégories concernées",ph:"ex: Vêtements femme | Chaussures | Accessoires"},
+    {id:"periode",label:"Période",ph:"ex: Du 20 au 30 juin 2026"},
+    {id:"lieu",label:"Lieu / mode de vente",ph:"ex: En boutique + livraison WhatsApp"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @modeetplus.dakar | +221 XX XX XX XX"},
+  ]},
+  ouverture:{title:"Ouverture de boutique / Local",fields:[
+    {id:"nom",label:"Nom de la boutique",ph:"ex: CASA DÉCO — Cotonou"},
+    {id:"accroche",label:"Accroche d'ouverture",ph:"ex: On ouvre enfin ! Venez découvrir."},
+    {id:"activite",label:"Activité / ce que tu vends",ph:"ex: Décoration intérieure | Mobilier | Luminaires"},
+    {id:"date",label:"Date d'ouverture",ph:"ex: Samedi 12 juillet 2026"},
+    {id:"heure",label:"Heure",ph:"ex: Ouverture dès 9h00"},
+    {id:"adresse",label:"Adresse",ph:"ex: Quartier Cadjèhoun, face à la pharmacie centrale"},
+    {id:"offre_lancement",label:"Offre de lancement",ph:"ex: -15% sur tout pour les 50 premiers clients"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @casadeco.bj | +229 XX XX XX XX"},
+  ]},
+  livraison:{title:"Annonce livraison / Service rapide",fields:[
+    {id:"boutique",label:"Nom de ta boutique / service",ph:"ex: QuickDrop Lomé"},
+    {id:"titre",label:"Titre de l'annonce",ph:"ex: ON LIVRE PARTOUT À LOMÉ !"},
+    {id:"accroche",label:"Accroche",ph:"ex: Commande depuis chez toi. Livré en 2h."},
+    {id:"zones",label:"Zones desservies",ph:"ex: Tout Lomé | Banlieue +500 FCFA"},
+    {id:"delai",label:"Délai de livraison",ph:"ex: 1h à 2h selon ta zone"},
+    {id:"frais",label:"Frais de livraison",ph:"ex: À partir de 500 FCFA | Gratuit dès 15 000 FCFA"},
+    {id:"commande",label:"Comment commander",ph:"ex: WhatsApp: +228 XX XX XX XX | DM Instagram"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @quickdroplome"},
+  ]},
+  temoignage:{title:"Témoignage client / Avis",fields:[
+    {id:"boutique",label:"Ta boutique / marque",ph:"ex: Glam Beauty Store"},
+    {id:"client",label:"Prénom du client (ou initiales)",ph:"ex: Fatou K. — Cliente depuis 2 ans"},
+    {id:"citation",label:"Ce qu'il/elle a dit (reformulé)",ph:"ex: Livraison ultra rapide, produit exactement comme sur la photo !"},
+    {id:"produit",label:"Produit / service concerné",ph:"ex: Perruque lace front naturelle"},
+    {id:"note",label:"Note / étoiles (optionnel)",ph:"ex: 5 étoiles sur 5"},
+    {id:"cta",label:"Appel à l'action",ph:"ex: Rejoins nos 500+ clientes satisfaites"},
+    {id:"commande",label:"Comment commander",ph:"ex: Lien en bio | WhatsApp: +229 XX XX XX XX"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @glambeautystore.bj"},
+  ]},
+  beaute:{title:"Cosmétiques / Beauté / Soins",fields:[
+    {id:"marque",label:"Nom de ta marque / boutique",ph:"ex: Naia Cosmetics"},
+    {id:"produit",label:"Nom du produit",ph:"ex: Sérum Éclat Vitamine C — 30ml"},
+    {id:"benefice",label:"Bénéfice principal",ph:"ex: Peau lumineuse en 7 jours ou remboursé"},
+    {id:"composition",label:"Ingrédients clés / certifications",ph:"ex: 100% naturel | Sans paraben | Vitamine C + Aloe Vera"},
+    {id:"prix",label:"Prix",ph:"ex: 7 500 FCFA"},
+    {id:"comment",label:"Où trouver / commander",ph:"ex: En ligne + En boutique à Cotonou"},
+    {id:"contact",label:"Réseaux / lien",ph:"ex: @naiacosmetics | naiacosmetics.com"},
+  ]},
+  mode:{title:"Mode / Vêtements / Prêt-à-porter",fields:[
+    {id:"marque",label:"Nom de ta marque",ph:"ex: KwameWear"},
+    {id:"collection",label:"Nom de la collection / pièce",ph:"ex: Collection Kente Moderne — Printemps 2026"},
+    {id:"accroche",label:"Accroche",ph:"ex: S'habiller africain. S'habiller libre."},
+    {id:"pieces",label:"Pièces disponibles",ph:"ex: Chemises | Robes | Ensembles | Accessoires"},
+    {id:"tailles",label:"Tailles disponibles",ph:"ex: XS à 4XL — sur mesure possible"},
+    {id:"prix",label:"Prix d'entrée",ph:"ex: À partir de 12 000 FCFA"},
+    {id:"commande",label:"Comment commander",ph:"ex: DM | WhatsApp | kwamewear.com"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @kwamewear"},
+  ]},
+  traiteur:{title:"Alimentation / Traiteur / Cuisine maison",fields:[
+    {id:"nom",label:"Nom de ta cuisine / marque",ph:"ex: Chez Maman Adjoua — Traiteur"},
+    {id:"offre",label:"Ce que tu proposes",ph:"ex: Plats cuisinés maison | Commande & Livraison"},
+    {id:"menu",label:"Spécialités / plats du jour",ph:"ex: Attiéké poisson | Foutou sauce | Riz gras spécial"},
+    {id:"prix",label:"Prix indicatif",ph:"ex: À partir de 1 500 FCFA le plat"},
+    {id:"dispo",label:"Disponibilité",ph:"ex: Lun–Sam | Commande avant 12h pour livraison soir"},
+    {id:"zone",label:"Zone de livraison",ph:"ex: Tout Abidjan | Livraison offerte dès 5 000 FCFA"},
+    {id:"commande",label:"Comment commander",ph:"ex: WhatsApp: +225 XX XX XX XX"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @chezmamanadjoua"},
+  ]},
+  service_dom:{title:"Service à domicile",fields:[
+    {id:"nom",label:"Ton nom / nom du salon",ph:"ex: Coiffure Chez Binta — À domicile"},
+    {id:"service",label:"Service proposé",ph:"ex: Coiffure | Nattes | Tresses | Extensions"},
+    {id:"accroche",label:"Accroche",ph:"ex: Je viens chez toi. Tu restes belle."},
+    {id:"tarifs",label:"Tarifs indicatifs",ph:"ex: Nattes simples: 5 000 FCFA | Box braids: 15 000 FCFA"},
+    {id:"zones",label:"Zones couvertes",ph:"ex: Cotonou, Abomey-Calavi et environs"},
+    {id:"rdv",label:"Comment prendre RDV",ph:"ex: WhatsApp uniquement: +229 XX XX XX XX"},
+    {id:"delai",label:"Délai de réservation",ph:"ex: Réservation 24h à l'avance"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @coiffurechezBinta"},
+  ]},
+  electronique:{title:"Électronique / Accessoires / High-tech",fields:[
+    {id:"boutique",label:"Nom de ta boutique",ph:"ex: TechZone Dakar"},
+    {id:"produit",label:"Produit mis en avant",ph:"ex: iPhone 15 Pro — 256 Go — Neuf"},
+    {id:"accroche",label:"Accroche",ph:"ex: Meilleur prix. Garantie incluse. Livraison 24h."},
+    {id:"specs",label:"Caractéristiques clés",ph:"ex: Neuf | Débloqué | Garantie 1 an | Facture fournie"},
+    {id:"prix",label:"Prix",ph:"ex: 650 000 FCFA | Paiement en 3x sans frais"},
+    {id:"stock",label:"Stock",ph:"ex: Disponible en boutique + en ligne"},
+    {id:"commande",label:"Comment acheter",ph:"ex: WhatsApp: +221 XX XX XX XX | techzonedakar.com"},
+    {id:"contact",label:"Réseaux sociaux",ph:"ex: @techzonedakar"},
+  ]},
+  artisanat:{title:"Artisanat / Fait main / Créations locales",fields:[
+    {id:"nom",label:"Ton nom / nom de ta marque",ph:"ex: Créations Aïcha — Bijoux Africains"},
+    {id:"produit",label:"Ce que tu crées",ph:"ex: Bijoux en perles | Sacs tissés | Sculptures bois"},
+    {id:"accroche",label:"Accroche",ph:"ex: Fait à la main. Avec amour. Unique."},
+    {id:"materiaux",label:"Matériaux / origine",ph:"ex: Perles locales | Bois de teck | Tissu Kente Ghana"},
+    {id:"prix",label:"Prix indicatif",ph:"ex: À partir de 3 500 FCFA"},
+    {id:"commande",label:"Commandes personnalisées",ph:"ex: Oui — délai 3 à 5 jours | Livraison disponible"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @creationsaicha | +229 XX XX XX XX"},
+  ]},
+  conference:{title:"Informations de la conférence",fields:[
+    {id:"organisateur",label:"Organisateur",ph:"ex: TechVision Africa"},
+    {id:"nom",label:"Nom de la conférence",ph:"ex: AFRICA SUMMIT 2026"},
+    {id:"theme",label:"Thème / accroche",ph:"ex: Stratégies. Réseaux. Impact."},
+    {id:"intervenants",label:"Intervenant(s)",ph:"ex: Dr. Aminata Koné | CEO Fintech Group"},
+    {id:"date",label:"Date",ph:"ex: Mercredi 10 septembre 2026"},
+    {id:"lieu",label:"Lieu",ph:"ex: Palais des Congrès, Abidjan"},
+    {id:"heure",label:"Heure",ph:"ex: 8h30 — 18h00"},
+    {id:"tarif",label:"Tarif / accès",ph:"ex: Sur inscription — Places limitées"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @techvisionafrica"},
+  ]},
+  masterclass:{title:"Informations de la formation",fields:[
+    {id:"formateur",label:"Formateur",ph:"ex: Karim Diallo — Expert Finance"},
+    {id:"titre",label:"Titre de la formation",ph:"ex: MASTERCLASS CASH FLOW"},
+    {id:"promesse",label:"Promesse / sous-titre",ph:"ex: Comprends ton argent. Fais-le travailler."},
+    {id:"format",label:"Format",ph:"ex: Formation en ligne — 3 sessions LIVE"},
+    {id:"dates",label:"Dates des sessions",ph:"ex: 5, 12 et 19 octobre 2026"},
+    {id:"heure",label:"Heure",ph:"ex: 20h00 heure de Dakar"},
+    {id:"prix",label:"Prix",ph:"ex: 49 000 FCFA — Accès à vie inclus"},
+    {id:"lien",label:"Lien d'inscription",ph:"ex: masterclass.karimdiallo.com"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @karimdiallo.finance"},
+  ]},
+  produit:{title:"Informations du lancement produit",fields:[
+    {id:"marque",label:"Marque / entreprise",ph:"ex: NovaPay Sénégal"},
+    {id:"produit",label:"Nom du produit",ph:"ex: NOVAPAY PRO"},
+    {id:"accroche",label:"Accroche",ph:"ex: Paiements sans frontières. Enfin."},
+    {id:"date",label:"Date de lancement",ph:"ex: 1er novembre 2026"},
+    {id:"features",label:"Caractéristiques clés (2-3)",ph:"ex: Zéro frais | Transfert instantané | 20+ pays"},
+    {id:"cta",label:"Call to action",ph:"ex: Télécharge l'app dès maintenant"},
+    {id:"lien",label:"Lien / store",ph:"ex: novapay.app | App Store & Google Play"},
+    {id:"contact",label:"Contact",ph:"ex: @novapaySN"},
+  ]},
+  promo:{title:"Informations de l'offre commerciale",fields:[
+    {id:"marque",label:"Enseigne / marque",ph:"ex: StyleHouse Boutique"},
+    {id:"titre",label:"Titre de l'offre",ph:"ex: SOLDES D'ÉTÉ 2026"},
+    {id:"accroche",label:"Accroche",ph:"ex: Jusqu'à -60% sur toute la collection"},
+    {id:"periode",label:"Période",ph:"ex: Du 15 au 31 juillet 2026"},
+    {id:"produits",label:"Produits concernés",ph:"ex: Prêt-à-porter femme, accessoires"},
+    {id:"adresse",label:"Adresse",ph:"ex: Rue du Commerce, Cotonou"},
+    {id:"horaires",label:"Horaires",ph:"ex: Lun–Sam 9h-20h | Dim 10h-17h"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @stylehouse.bj"},
+  ]},
+  webinaire:{title:"Informations du webinaire",fields:[
+    {id:"organisateur",label:"Organisateur",ph:"ex: GrowthLab Africa"},
+    {id:"titre",label:"Titre du webinaire",ph:"ex: WEBINAIRE GRATUIT — SCALE UP"},
+    {id:"promesse",label:"Promesse",ph:"ex: De 0 à 1M FCFA/mois en 90 jours"},
+    {id:"intervenant",label:"Intervenant(s)",ph:"ex: Moussa Bah — Fondateur GrowthLab"},
+    {id:"date",label:"Date",ph:"ex: Jeudi 18 juin 2026"},
+    {id:"heure",label:"Heure (multi-fuseaux)",ph:"ex: 20h00 Dakar | 21h00 Cotonou"},
+    {id:"prix",label:"Prix",ph:"ex: 100% GRATUIT — 300 places max"},
+    {id:"lien",label:"Lien d'inscription",ph:"ex: growthlab.africa/webinaire"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @growthlabAfrica"},
+  ]},
+  emploi:{title:"Informations de l'offre d'emploi",fields:[
+    {id:"entreprise",label:"Entreprise",ph:"ex: InnovateTech Côte d'Ivoire"},
+    {id:"titre",label:"Titre de l'annonce",ph:"ex: ON RECRUTE !"},
+    {id:"postes",label:"Poste(s) ouvert(s)",ph:"ex: Développeur Full Stack | UI/UX Designer"},
+    {id:"accroche",label:"Accroche employeur",ph:"ex: Rejoins l'équipe qui construit l'Afrique de demain."},
+    {id:"profil",label:"Profil recherché",ph:"ex: 2+ ans d'expérience | Passionné innovation"},
+    {id:"contrat",label:"Type de contrat",ph:"ex: CDI | Temps plein | Télétravail partiel"},
+    {id:"deadline",label:"Date limite",ph:"ex: 20 mai 2026"},
+    {id:"contact",label:"Comment postuler",ph:"ex: cv@innovatetech.ci"},
+  ]},
+  anniversaire:{title:"Informations de l'anniversaire de marque",fields:[
+    {id:"entreprise",label:"Entreprise / marque",ph:"ex: BenAccess Technologies"},
+    {id:"titre",label:"Titre",ph:"ex: BenAccess A 10 ANS !"},
+    {id:"accroche",label:"Accroche",ph:"ex: 10 ans d'innovation. 10 ans à côté de vous."},
+    {id:"chiffres",label:"Chiffres clés (2-3)",ph:"ex: +50 000 clients | 12 pays | 200 collaborateurs"},
+    {id:"evenement",label:"Événement / offre associée",ph:"ex: Offres anniversaire -10% | Gala clients"},
+    {id:"dates",label:"Dates de célébration",ph:"ex: Du 1er au 7 novembre 2026"},
+    {id:"contact",label:"Call to action / réseaux",ph:"ex: @benaccesstech | benaccess.com"},
+  ]},
+  awards:{title:"Informations de la cérémonie Awards",fields:[
+    {id:"organisateur",label:"Organisateur",ph:"ex: Africa Excellence Awards"},
+    {id:"nom",label:"Nom de l'événement",ph:"ex: AFRICA EXCELLENCE AWARDS 2026"},
+    {id:"categories",label:"Catégories récompensées",ph:"ex: Innovation | Leadership | Impact Social"},
+    {id:"date",label:"Date",ph:"ex: Vendredi 4 décembre 2026"},
+    {id:"lieu",label:"Lieu",ph:"ex: Sofitel Hôtel Ivoire, Abidjan"},
+    {id:"heure",label:"Heure",ph:"ex: Cocktail 18h30 | Cérémonie 20h00"},
+    {id:"dresscode",label:"Dress code",ph:"ex: Tenue de soirée exigée"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @africaexcellenceawards"},
+  ]},
+  festival:{title:"Informations de l'événement culturel",fields:[
+    {id:"organisateur",label:"Organisateur",ph:"ex: AfroSounds Production"},
+    {id:"nom",label:"Nom de l'événement",ph:"ex: FESTIVAL KORA NIGHT"},
+    {id:"artistes",label:"Artiste(s) / têtes d'affiche",ph:"ex: Fatoumata Diawara | Ballaké Sissoko"},
+    {id:"date",label:"Date",ph:"ex: Samedi 22 août 2026"},
+    {id:"lieu",label:"Lieu",ph:"ex: Amphithéâtre Ouaga 2000"},
+    {id:"heure",label:"Heure d'ouverture",ph:"ex: 18h00"},
+    {id:"billets",label:"Prix des billets",ph:"ex: Standard: 5 000 FCFA | VIP: 20 000 FCFA"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @koranightfest"},
+  ]},
+  food:{title:"Informations de l'événement gastronomique",fields:[
+    {id:"etablissement",label:"Établissement / organisateur",ph:"ex: Restaurant Le Baobab Doré"},
+    {id:"nom",label:"Nom de l'événement",ph:"ex: SOIRÉE GASTRONOMIQUE AFRO-FUSION"},
+    {id:"chef",label:"Chef invité",ph:"ex: Chef Aminata Sy — Top Chef Africa 2025"},
+    {id:"date",label:"Date",ph:"ex: Samedi 8 août 2026"},
+    {id:"heure",label:"Heure",ph:"ex: Accueil 19h30 | Dîner 20h00"},
+    {id:"lieu",label:"Lieu",ph:"ex: Rooftop Le Baobab Doré, Abidjan"},
+    {id:"prix",label:"Prix par personne",ph:"ex: 35 000 FCFA — Boissons incluses"},
+    {id:"contact",label:"Réservation / contact",ph:"ex: +225 XX XX XX XX | @lebaobabdore"},
+  ]},
+  sport:{title:"Informations du tournoi sportif",fields:[
+    {id:"organisateur",label:"Organisateur",ph:"ex: Ligue Sportive de Cotonou"},
+    {id:"nom",label:"Nom du tournoi",ph:"ex: COUPE DE L'EXCELLENCE 2026"},
+    {id:"sport",label:"Sport",ph:"ex: Football 5 | Basketball"},
+    {id:"accroche",label:"Accroche",ph:"ex: Un seul titre. Cent ambitions."},
+    {id:"debut",label:"Date de début",ph:"ex: Samedi 11 juillet 2026"},
+    {id:"finale",label:"Date de la finale",ph:"ex: Dimanche 26 juillet 2026"},
+    {id:"lieu",label:"Lieu",ph:"ex: Stade de l'Amitié, Cotonou"},
+    {id:"dotation",label:"Dotation / prix",ph:"ex: 1er prix: 500 000 FCFA + Trophée"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @liguesportivecotonou"},
+  ]},
+  fitness:{title:"Informations du programme fitness",fields:[
+    {id:"coach",label:"Coach / marque",ph:"ex: FitLife Studio — Coach Kévin Mensah"},
+    {id:"titre",label:"Titre",ph:"ex: CHALLENGE 30 JOURS — TRANSFORM YOUR BODY"},
+    {id:"promesse",label:"Promesse",ph:"ex: Perds 5kg. Gagne en énergie."},
+    {id:"programme",label:"Programme inclus",ph:"ex: Plans nutrition | Entraînements 20min | Suivi WhatsApp"},
+    {id:"duree",label:"Durée",ph:"ex: 30 jours — Du 1er au 31 juillet 2026"},
+    {id:"prix",label:"Prix",ph:"ex: 25 000 FCFA — Paiement en 2 fois possible"},
+    {id:"places",label:"Places disponibles",ph:"ex: Cohorte limitée à 50 participants"},
+    {id:"contact",label:"Inscription / contact",ph:"ex: fitlifestudio.com/challenge"},
+  ]},
+  branding:{title:"Mes informations personnelles",fields:[
+    {id:"nom",label:"Mon nom",ph:"ex: Awa Traoré"},
+    {id:"titre",label:"Mon titre / positionnement",ph:"ex: Coach Business & Mindset"},
+    {id:"message",label:"Mon message principal",ph:"ex: Transforme ta vision en empire."},
+    {id:"contenu",label:"Type de contenu / offre",ph:"ex: Nouvelle offre | Citation | Annonce"},
+    {id:"detail",label:"Détail du contenu",ph:"ex: J'ai accompagné 100 femmes à doubler leur CA"},
+    {id:"cta",label:"Call to action",ph:"ex: Rejoins le programme RISE — Lien en bio"},
+    {id:"contact",label:"Mes réseaux / site",ph:"ex: @awatraroe.coach | awatraroe.com"},
+  ]},
+  ong:{title:"Informations de la campagne ONG",fields:[
+    {id:"org",label:"Organisation",ph:"ex: ONG EduSahel"},
+    {id:"titre",label:"Titre principal",ph:"ex: APPEL À CANDIDATURES 2026"},
+    {id:"message",label:"Message clé",ph:"ex: Programme de bourses — jeunes entrepreneurs"},
+    {id:"cible",label:"Public cible",ph:"ex: Jeunes de 18 à 35 ans"},
+    {id:"deadline",label:"Date limite",ph:"ex: Jusqu'au 30 juin 2026"},
+    {id:"action",label:"Comment agir",ph:"ex: edusahel.org/bourses"},
+    {id:"partenaires",label:"Partenaires",ph:"ex: Union Européenne | PNUD"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @edusahel.org"},
+  ]},
+  civique:{title:"Informations de la campagne civique",fields:[
+    {id:"org",label:"Organisation porteuse",ph:"ex: Collectif Citoyen Bénin Debout"},
+    {id:"titre",label:"Titre de la campagne",ph:"ex: ENSEMBLE, VOTONS UTILE"},
+    {id:"message",label:"Message central",ph:"ex: Ton vote construit ton quartier."},
+    {id:"cta",label:"Appel à l'action",ph:"ex: Vérifie ton inscription électorale"},
+    {id:"dates",label:"Dates clés",ph:"ex: Inscription: 15 mai | Élections: 12 oct 2026"},
+    {id:"action",label:"Comment agir",ph:"ex: USSD: *123# | cenibenin.bj"},
+    {id:"contact",label:"Contact / réseaux",ph:"ex: @benindebout | #VotonsUtile"},
+  ]},
+  diplome:{title:"Informations de la cérémonie de graduation",fields:[
+    {id:"etablissement",label:"Établissement",ph:"ex: Institut Supérieur de Management, Dakar"},
+    {id:"nom",label:"Nom de l'événement",ph:"ex: CÉRÉMONIE DE GRADUATION 2026"},
+    {id:"promotion",label:"Promotion",ph:"ex: Promotion Nelson Mandela — 247 diplômés"},
+    {id:"accroche",label:"Accroche",ph:"ex: Le début de votre plus grande aventure."},
+    {id:"date",label:"Date",ph:"ex: Samedi 27 juin 2026"},
+    {id:"heure",label:"Heure",ph:"ex: 10h00 — Accueil dès 9h00"},
+    {id:"lieu",label:"Lieu",ph:"ex: Grand Théâtre National, Dakar"},
+    {id:"contact",label:"Contact",ph:"ex: graduation2026@ism.sn"},
+  ]},
+  immo:{title:"Informations du projet immobilier",fields:[
+    {id:"promoteur",label:"Promoteur",ph:"ex: Groupe Immo Excellence"},
+    {id:"projet",label:"Nom du projet",ph:"ex: RÉSIDENCE LES PALMIERS"},
+    {id:"accroche",label:"Accroche",ph:"ex: Votre adresse de prestige."},
+    {id:"type",label:"Type de bien",ph:"ex: Appartements | Villas | Duplex"},
+    {id:"features",label:"Caractéristiques (3 max)",ph:"ex: 2-4 chambres | Piscine | Financement dispo"},
+    {id:"prix",label:"Prix d'entrée",ph:"ex: À partir de 18 500 000 FCFA"},
+    {id:"lieu",label:"Localisation",ph:"ex: Cocody Riviera 4, Abidjan"},
+    {id:"contact",label:"Contact commercial",ph:"ex: +225 07 XX XX XX XX | immoexcellence.ci"},
+  ]},
+};
+
+const CTX_LABELS = {
+  nouveau_stock:"Nouveau stock",vente_flash:"Vente flash",destockage:"Déstockage",
+  ouverture:"Ouverture",livraison:"Livraison",temoignage:"Témoignage",
+  beaute:"Beauté",mode:"Mode",traiteur:"Traiteur",service_dom:"Service dom.",
+  electronique:"Électronique",artisanat:"Artisanat",
+  conference:"Conférence",masterclass:"Masterclass",produit:"Produit",
+  promo:"Promotion",webinaire:"Webinaire",emploi:"Emploi",anniversaire:"Anniversaire",awards:"Awards",
+  festival:"Festival",food:"Food",sport:"Sport",fitness:"Fitness",
+  branding:"Branding",ong:"ONG",civique:"Civique",diplome:"Graduation",immo:"Immobilier"
+};
+
+function buildForm(){
+  const ctx = document.getElementById('ctx').value;
+  const cfg = FIELDS[ctx];
+  document.getElementById('fields-title').textContent = cfg.title;
+  document.getElementById('ctx-tag').textContent = CTX_LABELS[ctx] || ctx;
+  const container = document.getElementById('dyn-fields');
+  container.innerHTML = '';
+  cfg.fields.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'field';
+    div.innerHTML = '<label for="f-'+f.id+'">'+f.label+'</label><input type="text" id="f-'+f.id+'" placeholder="'+f.ph+'">';
+    container.appendChild(div);
+  });
+}
+
+function getOrPh(id){
+  const el = document.getElementById('f-'+id);
+  if(!el) return '';
+  return el.value.trim() || el.placeholder.replace('ex: ','').trim();
+}
+
+function countFilledFields(){
+  return Array.from(document.querySelectorAll('#dyn-fields input')).filter(i => i.value.trim() !== '').length;
+}
+
+function generate(){
+  const ctx = document.getElementById('ctx').value;
+  const cfg = FIELDS[ctx];
+  let eventBlock = '--- ' + cfg.title.toUpperCase() + ' ---\n';
+  cfg.fields.forEach(f => { eventBlock += f.label + ' : ' + getOrPh(f.id) + '\n'; });
+
+  const fond = document.getElementById('c-fond').value || '#0a0a0a';
+  const texte = document.getElementById('c-texte').value || '#f6f4f0';
+  const acc1 = document.getElementById('c-acc1').value || '#FF6B35';
+  const acc2 = document.getElementById('c-acc2').value || '#FFD700';
+  const typo = document.getElementById('typo').value || 'titres ultra-bold en majuscules, texte secondaire élégant, détails en light/thin';
+
+  const prompt = 'Regarde l\'affiche que je t\'envoie. Reproduis exactement le même design — même mise en page, même structure, mêmes proportions — mais adapté avec ces informations :\n\n'
+    + eventBlock
+    + '\n--- IDENTITÉ VISUELLE ---\n'
+    + 'Couleurs : fond ' + fond + ', texte principal ' + texte + ', accent 1 ' + acc1 + ', accent 2 ' + acc2 + '\n'
+    + 'Typographie : ' + typo + '\n'
+    + '\n--- CONSIGNES TECHNIQUES ---\n'
+    + '• Reproduis fidèlement la structure complète de l\'affiche originale\n'
+    + '• Respecte la hiérarchie visuelle (taille, poids, position des éléments)\n'
+    + '• Applique nos couleurs et typographie à la place de celles de l\'original\n'
+    + '• Tous les textes doivent être lisibles, sans troncature\n'
+    + '• Format : carré 1080×1080px\n'
+    + '• Rendu : PNG haute résolution, propre à l\'impression et au digital';
+
+  document.getElementById('output-box').textContent = prompt;
+  document.getElementById('stat-chars').textContent = prompt.length.toLocaleString();
+  document.getElementById('stat-words').textContent = prompt.split(/\s+/).length;
+  document.getElementById('stat-fields').textContent = countFilledFields() + ' / ' + cfg.fields.length;
+  document.getElementById('copy-btn').textContent = 'COPIER LE PROMPT';
+  document.getElementById('copy-btn').classList.remove('success');
+}
+
+function copyPrompt(){
+  const text = document.getElementById('output-box').textContent;
+  if(text.includes('Remplis le formulaire')) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ COPIÉ DANS LE PRESSE-PAPIERS';
+    btn.classList.add('success');
+    setTimeout(() => { btn.textContent = 'COPIER LE PROMPT'; btn.classList.remove('success'); }, 3000);
+  });
+}
+
+function updatePreview(id){
+  const val = document.getElementById('c-'+id).value;
+  if(/^#[0-9A-Fa-f]{3,6}$/.test(val)) document.getElementById('prev-'+id).style.background = val;
+}
+
+function resetForm(){
+  document.querySelectorAll('#dyn-fields input').forEach(el => el.value = '');
+  document.getElementById('output-box').innerHTML = '<span class="output-placeholder">← Remplis le formulaire et clique sur "Générer le prompt"</span>';
+  ['stat-chars','stat-words','stat-fields'].forEach(id => document.getElementById(id).textContent = '—');
+}
+
+buildForm();
+</script>
+</body>
+</html>
